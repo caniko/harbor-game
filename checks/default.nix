@@ -86,8 +86,11 @@
   moduleEval = assert lib.assertMsg (builtins.elem "hello" (names withAmc) && !builtins.elem "hello" (names withoutAmc)) "amc package missing from steam extraPackages";
   assert lib.assertMsg (!builtins.elem "hello" (names observeOnly)) "observe-only mode must not require amc package";
   assert lib.assertMsg (withAmc.config.programs.steam.package.drvPath != withoutAmc.config.programs.steam.package.drvPath) "amc wrapper not applied to steam";
+  assert lib.assertMsg (lib.hasInfix "steam-amc-payload" (withAmc.config.programs.steam.package.buildCommand or "")) "amc wrapper must run inside steam buildCommand (postFixup is skipped by buildFHSEnv)";
   assert lib.assertMsg (observeOnly.config.programs.steam.package.drvPath != withoutAmc.config.programs.steam.package.drvPath) "cold-steam observe wrapper not applied independently of amc";
+  assert lib.assertMsg (lib.hasInfix "steam-harbor-payload" (observeOnly.config.programs.steam.package.buildCommand or "")) "cold-steam observe wrapper must run inside steam buildCommand (postFixup is skipped by buildFHSEnv)";
   assert lib.assertMsg (withAmcAndObserve.config.programs.steam.package.drvPath != withAmc.config.programs.steam.package.drvPath) "cold-steam observe wrapper must compose with amc";
+  assert lib.assertMsg (lib.hasInfix "steam-harbor-payload" (withAmcAndObserve.config.programs.steam.package.buildCommand or "")) "composed cold-steam observe wrapper must run inside steam buildCommand";
   assert lib.assertMsg (lib.hasInfix "echo launch-intent" (gamemoderunText observeOnly) && lib.hasInfix "echo game-exit" (gamemoderunText observeOnly) && !lib.hasInfix "amc prepare" (gamemoderunText observeOnly)) "gamemoderun observe hooks must work without amc";
   assert lib.assertMsg (lib.hasInfix "echo launch-intent" (gamemoderunText withAmcAndObserve) && lib.hasInfix "echo game-exit" (gamemoderunText withAmcAndObserve) && lib.hasInfix "prepare --profile" (gamemoderunText withAmcAndObserve)) "gamemoderun observe hooks must compose with amc";
   assert lib.assertMsg (!lib.hasInfix "launch-intent" (gamemoderunText withoutAmc)) "observe hooks must stay inert when disabled";

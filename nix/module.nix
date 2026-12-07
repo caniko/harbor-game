@@ -175,8 +175,11 @@ in {
           }).overrideAttrs (old:
             lib.optionalAttrs (prepared || observeColdSteam) {
               nativeBuildInputs = (old.nativeBuildInputs or []) ++ [pkgs.makeWrapper];
-              postFixup =
-                (old.postFixup or "")
+              # `pkgs.steam` is a `buildFHSEnv` derivation whose `buildCommand`
+              # bypasses `fixupPhase`/`postFixup`; append the wrapper to
+              # `buildCommand` so `$out/bin/steam` is actually wrapped.
+              buildCommand =
+                (old.buildCommand or "")
                 + (
                   if observeColdSteam
                   then ''
