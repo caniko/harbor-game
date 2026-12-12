@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="harbor-game">
+  <rect width="64" height="64" rx="14" fill="#112F48"/>
+  <path fill="#85E8EB" d="m8 42 13 5h22l13-5-8 13H16z"/>
+  <path fill="#FFA98D" fill-rule="evenodd" d="M21 13h22c6 0 10 8 11 17s-5 11-11 5l-4-4H25l-4 4c-6 6-12 4-11-5s5-17 11-17zm-2 4v4h-4v5h4v4h5v-4h4v-5h-4v-4zm22 1a4 4 0 1 0 0 8 4 4 0 1 0 0-8z"/>
+</svg>
