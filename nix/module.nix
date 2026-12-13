@@ -15,11 +15,10 @@
   observeLaunchIntent = observeEnabled && obs.launchIntentCommand != null;
   observeGameExit = observeEnabled && obs.gameExitCommand != null;
   gamemodeLibPath = lib.makeLibraryPath [pkgs.gamemode.lib pkgs.pkgsi686Linux.gamemode.lib];
-  # Steam Linux Runtime (pressure-vessel) overlays its own /usr/lib over the
-  # FHS env, so the libgamemode/libgamemodeauto we ship via extraLibraries are
-  # invisible inside SLR. /nix/store IS bind-mounted in, so we resolve gamemode
-  # via absolute store paths and pin LD_LIBRARY_PATH so the loader selects the
-  # matching ELF class for each Steam/Proton process.
+  # pressure-vessel resolves preloads per architecture but can drop the host
+  # LD_LIBRARY_PATH. Carry the client too so gamemodeauto's dlopen succeeds
+  # inside the game, not just in Steam's outer launch helpers.
+  gamemodePreload = ''libgamemodeauto.so.0:libgamemode.so.0''${LD_PRELOAD:+:}''${LD_PRELOAD-}'';
   gamemoderun-slr = pkgs.writeShellScriptBin "gamemoderun" ''
     ${lib.optionalString observeLaunchIntent ''
       STEAM_APP_ID="''${SteamAppId:-''${STEAM_COMPAT_APP_ID:-}}"
@@ -44,13 +43,13 @@
           then ''
             ${lib.getExe amc} prepare --profile "''${AMC_GAME_PROFILE:-game}" \
               --payload-env "LD_LIBRARY_PATH=${gamemodeLibPath}''${LD_LIBRARY_PATH:+:}''${LD_LIBRARY_PATH-}" \
-              --payload-env "LD_PRELOAD=libgamemodeauto.so.0''${LD_PRELOAD:+:}''${LD_PRELOAD-}" -- "$@"
+              --payload-env "LD_PRELOAD=${gamemodePreload}" -- "$@"
             rc=$?
           ''
           else ''
             (
               export LD_LIBRARY_PATH="${gamemodeLibPath}''${LD_LIBRARY_PATH:+:}''${LD_LIBRARY_PATH-}"
-              export LD_PRELOAD="libgamemodeauto.so.0''${LD_PRELOAD:+:}''${LD_PRELOAD-}"
+              export LD_PRELOAD="${gamemodePreload}"
               exec "$@"
             )
             rc=$?
@@ -65,11 +64,11 @@
         # itself would freeze the operations it is waiting to drain.
         exec ${lib.getExe amc} prepare --profile "''${AMC_GAME_PROFILE:-game}" \
           --payload-env "LD_LIBRARY_PATH=${gamemodeLibPath}''${LD_LIBRARY_PATH:+:}''${LD_LIBRARY_PATH-}" \
-          --payload-env "LD_PRELOAD=libgamemodeauto.so.0''${LD_PRELOAD:+:}''${LD_PRELOAD-}" -- "$@"
+          --payload-env "LD_PRELOAD=${gamemodePreload}" -- "$@"
       ''
       else ''
         export LD_LIBRARY_PATH="${gamemodeLibPath}''${LD_LIBRARY_PATH:+:}''${LD_LIBRARY_PATH-}"
-        export LD_PRELOAD="libgamemodeauto.so.0''${LD_PRELOAD:+:}''${LD_PRELOAD-}"
+        export LD_PRELOAD="${gamemodePreload}"
         exec "$@"
       ''
     }
